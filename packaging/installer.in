@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fetch the release commit, build locally and install through dpkg.
+set -euo pipefail
+readonly repository='Video-MPEG' version='@VERSION@' revision='@REVISION@'
+readonly url="https://github.com/Infiltrator-Projects/$repository.git"
+profile=aggressive
+build_only=0
+output=''
+jobs=2
+while (($#)); do
+    case "$1" in
+        --profile) profile=${2:?missing profile}; shift 2 ;;
+        --jobs) jobs=${2:?missing job count}; shift 2 ;;
+        --build-only) build_only=1; shift ;;
+        --output) output=${2:?missing output directory}; shift 2 ;;
+        --system-package-mode) shift ;; # Same dpkg ownership for OS and direct installs.
+        --help|-h)
+            echo "$repository $version sample provider"
+            echo 'Installs /System/Resources/DataTypes/Video/sample-video-mpeg.so'
+            echo 'Options include --profile aggressive|native|portable, --jobs N and --system-package-mode.'
+            echo 'Use --build-only --output DIRECTORY to create a DEB without installing.'
+            exit 0 ;;
+        *) echo "Unknown option $1" >&2; exit 2 ;;
+    esac
+done
+[[ $jobs =~ ^[1-9][0-9]*$ && $profile =~ ^(native|portable|aggressive)$ ]] || exit 2
+if ((build_only)); then
+    [[ -n $output ]] || { echo '--build-only requires --output' >&2; exit 2; }
+    mkdir -p -- "$output"
+    output=$(realpath -- "$output")
+elif [[ -n $output ]]; then
+    echo '--output requires --build-only' >&2
+    exit 2
+fi
+admin=()
+if ((EUID != 0 && !build_only)); then admin=(sudo --); fi
+required=(git make gcc g++ readelf nm dpkg dpkg-deb sha256sum)
+missing=()
+for tool in "${required[@]}"; do command -v "$tool" >/dev/null || missing+=("$tool"); done
+if ((${#missing[@]})); then
+    printf 'Missing build tools: %s\n' "${missing[*]}" >&2
+    if ((build_only)); then exit 1; fi
+    "${admin[@]}" apt-get -o DPkg::Lock::Timeout=300 update
+    "${admin[@]}" apt-get -o DPkg::Lock::Timeout=300 install -y --no-install-recommends build-essential binutils git
+    for tool in "${required[@]}"; do command -v "$tool" >/dev/null; done
+fi
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+git init -q "$work/source"
+git -C "$work/source" remote add origin "$url"
+git -C "$work/source" fetch --quiet --depth=1 origin "$revision"
+git -C "$work/source" checkout -q --detach FETCH_HEAD
+[[ $(git -C "$work/source" rev-parse HEAD) == "$revision" && $(<"$work/source/VERSION") == "$version" ]]
+MAKEFLAGS="-j$jobs" bash "$work/source/packaging/package.sh" "$profile" "$work/debs"
+debs=("$work/debs"/*.deb)
+[[ ${#debs[@]} == 1 && -s ${debs[0]} ]]
+if ((build_only)); then
+    install -m 0644 "${debs[0]}" "$output/"
+else
+    "${admin[@]}" dpkg --install "${debs[0]}"
+fi

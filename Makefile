@@ -17,7 +17,7 @@ build:
 	mkdir -p "$@"
 
 $(OUTPUT): provider.cpp $(HEADERS) Makefile | build
-	$(CXX) -std=c++20 $(FLAGS) $(MODULE_FLAGS) "$<" -o "$@"
+	$(CXX) -std=c++20 $(FLAGS) $(MODULE_OPT) $(MODULE_FLAGS) "$<" -o "$@"
 
 build/check: tests/check.c $(HEADERS) Makefile | build
 	$(CC) -std=c11 $(FLAGS) "$<" -ldl -o "$@"
@@ -36,3 +36,10 @@ check: audit build/check
 
 clean:
 	rm -rf build
+
+.PHONY: release check-package
+release:
+	bash packaging/release.sh
+
+check-package: release
+	bash tests/check-package.sh
