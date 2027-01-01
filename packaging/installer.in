@@ -16,8 +16,8 @@ while (($#)); do
         --output) output=${2:?missing output directory}; shift 2 ;;
         --system-package-mode) shift ;; # Same dpkg ownership for OS and direct installs.
         --help|-h)
-            echo "$repository $version sample provider"
-            echo 'Installs /System/Resources/DataTypes/Video/sample-video-mpeg.so'
+            echo "$repository $version provider (test records only)"
+            echo 'Installs /System/Resources/DataTypes/Video/video-mpeg.so'
             echo 'Options include --profile aggressive|native|portable, --jobs N and --system-package-mode.'
             echo 'Use --build-only --output DIRECTORY to create a DEB without installing.'
             exit 0 ;;

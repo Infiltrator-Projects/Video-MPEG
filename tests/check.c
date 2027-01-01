@@ -9,7 +9,7 @@
     fprintf(stderr, "line %d failed: %s\n", __LINE__, #condition); return 1; \
 } } while (0)
 
-static const uint8_t record[] = "sample-video-mpeg\n\x20\xe0";
+static const uint8_t record[] = "video-mpeg\n\x20\xe0";
 
 static int32_t read_bytes(void *context, uint64_t offset, void *data, size_t count)
 {
@@ -31,7 +31,7 @@ int main(int argc, char **argv)
     memcpy(&entry, &symbol, sizeof entry);
     const InfiltratrVideoProviderV1 *api = entry();
     CHECK(api == entry() && infiltratr_video_provider_v1_valid(api));
-    CHECK(!strcmp(api->id, "sample-video-mpeg") && !api->extensions[0]);
+    CHECK(!strcmp(api->id, "video-mpeg") && !api->extensions[0]);
     CHECK(!api->repair && !api->check);
 
     uint8_t data[sizeof record];

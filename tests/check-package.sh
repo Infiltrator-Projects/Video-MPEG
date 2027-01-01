@@ -6,7 +6,7 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 readonly pkg=infiltrator-video-mpeg version=$(<VERSION)
 readonly directory='/System/Resources/DataTypes/Video'
-readonly target="$directory/sample-video-mpeg.so"
+readonly target="$directory/video-mpeg.so"
 portable="dist/${pkg}_${version}_amd64.deb"
 run="dist/video-mpeg-$version-native-installer.run"
 work=$(mktemp -d)
