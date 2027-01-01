@@ -4,7 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
-readonly pkg=infiltrator-video-mpeg version=$(<VERSION)
+readonly pkg=video-mpeg version=$(<VERSION)
 readonly directory='/System/Resources/DataTypes/Video'
 readonly target="$directory/video-mpeg.so"
 portable="dist/${pkg}_${version}_amd64.deb"
@@ -35,7 +35,8 @@ for kind in portable aggressive; do
     [[ $(dpkg-deb -f "$deb" Architecture) == amd64 ]]
     [[ $(dpkg-deb -f "$deb" X-Infiltrator-Source-Revision) == "$(git rev-parse HEAD)" ]]
     [[ $(dpkg-deb -f "$deb" X-Infiltrator-Native-Profile) == "$kind" ]]
-    [[ -z $(dpkg-deb -f "$deb" Depends Pre-Depends) ]]
+    [[ -z $(dpkg-deb -f "$deb" Depends Pre-Depends Recommends Suggests Enhances Provides Replaces Conflicts Breaks) ]]
+    [[ ${target##*/} == "$pkg.so" ]]
     dpkg-deb -e "$deb" "$work/control-$kind"
     [[ $(find "$work/control-$kind" -mindepth 1 -printf '%P\n') == control ]]
     dpkg-deb --fsys-tarfile "$deb" | tar --numeric-owner -tvf - > "$work/contents"
