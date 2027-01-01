@@ -6,9 +6,10 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 umask 022
 readonly repository='Video-MPEG' module='video-mpeg.so'
-readonly directory='/System/Resources/DataTypes/Video'
+readonly installed='MPEG.so'
+readonly directory='/System/Libraries/Video'
 readonly package="video-mpeg"
-readonly common='6c8afb0a16d3aa74ee05d486f06afc63dd8b8ecf'
+readonly common='723228db177551da3464b5fcd445992bf20c74c9'
 profile=${1:?expected profile}
 output=${2:?expected output directory}
 arch=$(dpkg --print-architecture)
@@ -33,8 +34,8 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 root="$stage/root"
 install -d -m 0755 "$root/DEBIAN" "$root$directory"
-install -m 0644 "build/$module" "$root$directory/$module"
-sha=$(sha256sum "$root$directory/$module" | cut -d' ' -f1)
+install -m 0644 "build/$module" "$root$directory/$installed"
+sha=$(sha256sum "$root$directory/$installed" | cut -d' ' -f1)
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: $package
 Version: $version
@@ -53,6 +54,6 @@ CONTROL
 deb="${package}_${version}_${arch}.deb"
 dpkg-deb --root-owner-group -Zxz --build "$root" "$stage/$deb"
 dpkg-deb -x "$stage/$deb" "$stage/check"
-cmp "build/$module" "$stage/check$directory/$module"
-./build/check "$stage/check$directory/$module"
+cmp "build/$module" "$stage/check$directory/$installed"
+./build/check "$stage/check$directory/$installed"
 install -m 0644 "$stage/$deb" "$output/$deb"
